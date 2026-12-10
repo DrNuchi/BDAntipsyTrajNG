@@ -1,0 +1,146 @@
+
+
+==========================================================================
+A1. LMM for psychotropic count (lmm_np): residual diagnostics
+==========================================================================
+Shapiro-Wilk  W = 0.9402, p = 4.52e-22  (n = 1254)
+Skewness 0.930 | Kurtosis 7.378
+Levene across time points  F(2, 1251) = 7.753, p = 0.0005
+
+
+==========================================================================
+A2. Linear regression of admission BMI (lm_bmi_adm): residual diagnostics
+==========================================================================
+Shapiro-Wilk  W = 0.9504, p = 1.25e-10  (n = 418)
+Levene across antipsychotic-exposure groups  F(1, 416) = 2.219, p = 0.1371
+
+Methods 2.7 should read, with these numbers substituted:
+  '...homogeneity of variance by Levene's test across time points and across
+   antipsychotic-exposure groups; both assumptions were met (Shapiro-Wilk
+   W = ..., p = ...; Levene F(df1, df2) = ..., p = ...).'
+If Shapiro-Wilk or Levene is significant, report that instead and treat the
+affected model as a sensitivity analysis.
+
+
+==========================================================================
+B/C1. Admission BMI and weight by antipsychotic status, by time point
+==========================================================================
+Admission (≤72 h)    bmi_imp        N = 23 (no AP) vs 395 (AP) | median (IQR): 25.24 (23.79-26.65) vs 25.26 (22.81-28.44)
+Admission (≤72 h)    weight_kg_imp  N = 23 (no AP) vs 395 (AP) | median (IQR): 70.00 (66.25-78.21) vs 72.00 (65.00-79.00)
+Discharge (≤48 h)    bmi_imp        N = 96 (no AP) vs 322 (AP) | median (IQR): 24.87 (22.75-27.39) vs 25.39 (22.94-28.63)
+Discharge (≤48 h)    weight_kg_imp  N = 96 (no AP) vs 322 (AP) | median (IQR): 72.00 (66.00-79.25) vs 71.00 (65.00-79.00)
+6-month follow-up      bmi_imp        N = 99 (no AP) vs 319 (AP) | median (IQR): 25.10 (22.19-27.99) vs 25.32 (22.94-28.50)
+6-month follow-up      weight_kg_imp  N = 99 (no AP) vs 319 (AP) | median (IQR): 71.50 (64.50-79.50) vs 71.73 (65.00-79.00)
+
+
+==========================================================================
+B/C2. Episode counts in previous 3 years by antipsychotic use at 6 months
+==========================================================================
+n_ep_mania       N = 99 vs 319 | median (IQR): 1.00 (1.00-2.00) vs 2.00 (1.00-2.00) | W = 13847.5, p = 0.0511
+n_ep_depression  N = 99 vs 319 | median (IQR): 1.00 (0.00-1.00) vs 0.00 (0.00-1.00) | W = 18873.5, p = 0.0012
+n_ep_mixed       N = 99 vs 319 | median (IQR): 0.00 (0.00-0.00) vs 0.00 (0.00-0.00) | W = 15317.0, p = 0.5335
+n_ep_hypomania   N = 99 vs 319 | median (IQR): 0.00 (0.00-0.00) vs 0.00 (0.00-0.00) | W = 15209.0, p = 0.3413
+
+
+==========================================================================
+B/C3. Kruskal-Wallis: psychotropic count by predominant polarity
+==========================================================================
+Group sizes - these are the N1..N4 the guideline asks for beside H:
+
+     Mania      Mixed Depression  Hypomania 
+       345         25         47          1 
+
+Admission: H(3) = 3.256, p = 0.3538
+  N(Mania) = 345, N(Mixed) = 25, N(Depression) = 47, N(Hypomania) = 1
+  medians (IQR): Mania 3.00 (2.00-4.00); Mixed 4.00 (3.00-5.00); Depression 3.00 (2.00-4.50); Hypomania 2.00 (2.00-2.00)
+
+Discharge: H(3) = 2.344, p = 0.5041
+  N(Mania) = 345, N(Mixed) = 25, N(Depression) = 47, N(Hypomania) = 1
+  medians (IQR): Mania 2.00 (1.00-3.00); Mixed 3.00 (2.00-3.00); Depression 3.00 (2.00-3.50); Hypomania 2.00 (2.00-2.00)
+
+6-month follow-up: H(3) = 2.087, p = 0.5546
+  N(Mania) = 345, N(Mixed) = 25, N(Depression) = 47, N(Hypomania) = 1
+  medians (IQR): Mania 2.00 (1.00-3.00); Mixed 3.00 (2.00-3.00); Depression 2.00 (1.00-3.00); Hypomania 2.00 (2.00-2.00)
+
+
+==========================================================================
+D. Exact p-values (results shown in the text as p < 0.001)
+==========================================================================
+       section
+           3.2
+           3.2
+           3.2
+ 3.2 / Table 2
+ 3.2 / Table 2
+ 3.2 / Table 2
+ 3.2 / Table 2
+ 3.2 / Table 2
+           3.3
+           3.3
+           3.3
+           3.3
+           3.5
+           3.5
+           3.5
+           3.5
+           3.5
+           3.4
+           3.4
+           3.4
+           3.4
+           3.2
+           3.3
+           3.3
+           3.3
+                                                               analysis
+                                AP use across 3 phases (complete cases)
+                                     AP use McNemar: acute vs remission
+                                      AP use McNemar: acute vs recovery
+                                           GEE AP use: phase_fDischarge
+                                                GEE AP use: phase_fFU6m
+                                GEE AP use: index_episode_grpDepression
+                                           GEE AP use: polarity_cycling
+                            GEE AP use: overall phase effect (adjusted)
+                               LMM psychotropic count: per-phase change
+                    Psychotropic count contrast phase_num1 - phase_num2
+                    Psychotropic count contrast phase_num1 - phase_num3
+                    Psychotropic count contrast phase_num2 - phase_num3
+                                      AP at admission vs AP at 6 months
+                                       AP at 6 months (Firth): ap_acute
+ High-intensity (>=3 psychotropics, Firth): facilityStandalone facility
+               High-intensity (>=3 psychotropics, Firth): n_psych_acute
+                Psychotropic count at 6 months (Poisson): n_psych_acute
+                                        AP use by index episode — acute
+                                     AP use by index episode — recovery
+  AP change within Mania/Schizoaffective-Mania - admission vs remission
+   AP change within Mania/Schizoaffective-Mania - admission vs recovery
+                                      Polarity cycling vs persistent AP
+                              AP polypharmacy (>=2 APs) across 3 phases
+            AP polypharmacy McNemar: ap_poly_acute vs ap_poly_remission
+             AP polypharmacy McNemar: ap_poly_acute vs ap_poly_recovery
+                  statistic_name statistic   df  p_exact
+                       Cochran Q    118.23    2 2.12e-26
+                    McNemar chi2     71.01    1 0.00e+00
+                    McNemar chi2     72.11    1 0.00e+00
+                       Wald chi2     91.73    1 0.00e+00
+                       Wald chi2     92.08    1 0.00e+00
+                       Wald chi2     11.22    1   0.0008
+                       Wald chi2     11.97    1   0.0005
+                       Wald chi2     97.53    2 0.00e+00
+                               t    -15.77  836 3.12e-49
+                               t     15.76  837 3.45e-49
+                               t     15.76  837 3.45e-49
+                               t     15.76  837 3.45e-49
+                    Fisher exact        NA <NA> 4.56e-14
+               penalised LR chi2     35.67    1 2.34e-09
+               penalised LR chi2     19.88    1 8.24e-06
+               penalised LR chi2     14.68    1   0.0001
+                               z      4.77 <NA> 1.82e-06
+                    Fisher exact        NA <NA> 2.25e-13
+                    Fisher exact        NA <NA>   0.0003
+ exact McNemar (stopped/started)        NA <NA> 6.51e-19
+ exact McNemar (stopped/started)        NA <NA> 5.45e-18
+                            chi2     12.15    1   0.0005
+                       Cochran Q    109.36    2 1.79e-24
+                    McNemar chi2     62.84    1 2.24e-15
+                    McNemar chi2     66.65    1 3.25e-16
