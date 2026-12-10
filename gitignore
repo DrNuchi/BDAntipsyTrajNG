@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# Patient data - NEVER commit these.
+# The MAP-Study dataset contains confidential clinical information collected
+# under ethics approval and must not leave the corresponding author's control.
+# Everything in data/ is excluded except the README that explains how to obtain it.
+# ---------------------------------------------------------------------------
+data/*
+!data/README.md
+
+# Any stray copy of the dataset, wherever it lands
+BDPharm.xlsx
+*BDPharm*.xlsx
+*.xlsx
+*.xls
+!docs/**/*.xlsx
+
+# ---------------------------------------------------------------------------
+# Generated results. The script rebuilds all of this from the data in one run,
+# so it does not belong in version control; session/ holds the published
+# session information instead.
+# ---------------------------------------------------------------------------
+output/
+
+# ---------------------------------------------------------------------------
+# R
+# ---------------------------------------------------------------------------
+.Rproj.user/
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+*.Rproj.user
+.Renviron
+.Renviron.local
+.Rprofile.local
+renv/library/
+renv/local/
+renv/staging/
+*_cache/
+/cache/
+*.utf8.md
+*.knit.md
+
+# ---------------------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------------------
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+*~
+.vscode/
+.idea/
