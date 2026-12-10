@@ -1,0 +1,81 @@
+cff-version: 1.2.0
+message: "If you use this analysis code, please cite both the software and the article below."
+title: "BDAntipsyTrajNG: analysis code for the trajectory of antipsychotic prescribing in bipolar disorder (MAP-Study, Nigeria)"
+abstract: >-
+  R code reproducing every table, figure and statistical test in a retrospective
+  multicentre cohort study of antipsychotic prescribing in 418 patients with
+  bipolar disorder treated at ten public psychiatric facilities across the six
+  geopolitical zones of Nigeria between 2021 and 2024, from acute admission to
+  six-month follow-up.
+type: software
+license: MIT
+repository-code: "https://github.com/DrNuchi/BDAntipsyTrajNG"
+keywords:
+  - bipolar disorder
+  - antipsychotics
+  - polypharmacy
+  - pharmacoepidemiology
+  - Nigeria
+  - R
+authors:
+  - family-names: Ejiohuo
+    given-names: Ovinuchi
+  - family-names: Adiukwu
+    given-names: Frances Nkechi
+  - family-names: Charles-Ugwuagbo
+    given-names: Ijeoma Chinanuekperem
+  - family-names: Uwah
+    given-names: Emmanuel Effiong
+  - family-names: Salihu
+    given-names: Mumeen Olaitan
+  - family-names: Bamgboye
+    given-names: Adeboye
+  - family-names: Onyishi
+    given-names: Uchechi
+  - family-names: Uteh
+    given-names: Cyril Onwuelazu
+  - family-names: Adesina
+    given-names: Ismail Olaitan
+  - family-names: Ibrahim
+    given-names: Abba Mohammed
+  - family-names: Abba
+    given-names: Fugu Muhammad
+  - family-names: Kareem
+    given-names: Yesiru Adeyemi
+  - family-names: Adegoke
+    given-names: Benjamin Olamide
+preferred-citation:
+  type: article
+  title: >-
+    Trajectory of antipsychotic prescribing from acute admission to 6-month
+    follow-up in patients with bipolar disorder: a Nigerian cohort study
+  status: submitted
+  journal: "Pharmacological Reports"
+  year: 2026
+  authors:
+    - family-names: Ejiohuo
+      given-names: Ovinuchi
+    - family-names: Adiukwu
+      given-names: Frances Nkechi
+    - family-names: Charles-Ugwuagbo
+      given-names: Ijeoma Chinanuekperem
+    - family-names: Uwah
+      given-names: Emmanuel Effiong
+    - family-names: Salihu
+      given-names: Mumeen Olaitan
+    - family-names: Bamgboye
+      given-names: Adeboye
+    - family-names: Onyishi
+      given-names: Uchechi
+    - family-names: Uteh
+      given-names: Cyril Onwuelazu
+    - family-names: Adesina
+      given-names: Ismail Olaitan
+    - family-names: Ibrahim
+      given-names: Abba Mohammed
+    - family-names: Abba
+      given-names: Fugu Muhammad
+    - family-names: Kareem
+      given-names: Yesiru Adeyemi
+    - family-names: Adegoke
+      given-names: Benjamin Olamide
