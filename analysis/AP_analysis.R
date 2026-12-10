@@ -1,5 +1,20 @@
 # Trajectory of antipsychotic prescribing in bipolar disorder (MAP-Study, Nigeria)
-# Analysis script: run from the repository root with data/BDPharm.xlsx in place.
+#
+# Analysis script for the manuscript. Run it from the repository root with
+# data/BDPharm.xlsx in place; everything it produces goes into output/, whose
+# absolute path is printed when the script starts and again, file by file, when
+# it finishes. Nothing is written anywhere else.
+#
+#   output/figures/              Fig1.png, Fig2.png, Fig3_forest_AP_6months.png
+#                                (+ a vector .pdf of each, both at 600 dpi)
+#   output/figures/exploratory/  supporting figures, not in the manuscript
+#   output/tables/               Table 1, Table 2 and the supplementary tables
+#                                as .docx and .csv
+#   output/tables/Guideline_statistics.txt
+#                                assumption checks, group sizes, medians (IQR)
+#                                and exact p-values for every statistical test
+#   output/sessionInfo.txt       package versions this run used
+#   output/FILES_WRITTEN.txt     the manifest printed at the end
 
 
 # 0. Packages and settings ----
@@ -55,22 +70,90 @@ theme_pub <- theme_bw(base_size = FIG_BASE, base_family = FIG_FONT) +
         strip.text = element_text(face = "bold"),
         legend.position = "bottom", panel.grid.minor = element_blank(),
         plot.tag = element_text(face = "bold", size = FIG_BASE + 2))
-DATA_FILE <- file.path("data", "BDPharm.xlsx")
-if (!file.exists(DATA_FILE))
-  stop("Data file not found: put BDPharm.xlsx in the data/ folder ",
-       "(see data/README.md). Current working directory: ", getwd())
-OUT_DIR   <- "output"
+# ---- Paths -----------------------------------------------------------------
+# Expected layout:
+#   <repo>/data/BDPharm.xlsx      the dataset (not distributed; see data/README.md)
+#   <repo>/output/                created by this script
+#
+# The output folder is placed beside the data file, not relative to the working
+# directory, and its absolute path is printed at the start of the run.
+#
+# The dataset can be located in three ways, in order of precedence: the
+# DATA_FILE constant below, the BDPHARM_DATA environment variable, or a search
+# upward from the working directory.
+
+DATA_FILE <- ""
+
+if (!nzchar(DATA_FILE)) DATA_FILE <- Sys.getenv("BDPHARM_DATA", "")
+
+if (!nzchar(DATA_FILE)) {
+  # Search upward from the working directory. At each level a data/ subfolder
+  # is checked before the folder itself, nearer levels before more distant ones.
+  dirs <- character(); d <- normalizePath(getwd(), mustWork = FALSE)
+  for (i in 1:6) {
+    dirs <- c(dirs, d)
+    up <- dirname(d)
+    if (identical(up, d)) break
+    d <- up
+  }
+  candidates <- as.vector(rbind(file.path(dirs, "data", "BDPharm.xlsx"),
+                                file.path(dirs, "BDPharm.xlsx")))
+  found <- candidates[file.exists(candidates)]
+  if (length(found) == 0)
+    stop("BDPharm.xlsx not found. Searched these paths, nearest first:\n  ",
+         paste(candidates, collapse = "\n  "),
+         "\n\nWorking directory is: ", getwd(),
+         "\n\nFix it in any one of these ways:",
+         "\n  1. set DATA_FILE at the top of this script to the full path of ",
+         "BDPharm.xlsx;",
+         "\n  2. set the BDPHARM_DATA environment variable to that path; or",
+         "\n  3. put the file in a data/ folder at the repository root.",
+         call. = FALSE)
+  DATA_FILE <- found[1]
+}
+DATA_FILE <- normalizePath(DATA_FILE, mustWork = TRUE)
+
+# Output sits beside the data folder, so it lands in the repository root
+# whether the data are in <repo>/data/ or in <repo>/ itself. An existing
+# output/ folder is reused and its contents overwritten; nothing is deleted,
+# so stale files from earlier runs are NOT cleared out - check the manifest
+# printed at the end against what is actually in the folder.
+OUT_ROOT <- if (basename(dirname(DATA_FILE)) == "data")
+  dirname(dirname(DATA_FILE)) else dirname(DATA_FILE)
+OUT_DIR  <- file.path(OUT_ROOT, "output")
 dir.create(file.path(OUT_DIR, "figures", "exploratory"), recursive = TRUE,
            showWarnings = FALSE)
-cat("Outputs will be saved in:", normalizePath(OUT_DIR), "\n")
+dir.create(file.path(OUT_DIR, "tables"), recursive = TRUE, showWarnings = FALSE)
+OUT_DIR <- normalizePath(OUT_DIR, mustWork = TRUE)
+
+message(strrep("=", 72))
+message("Data file  : ", DATA_FILE)
+message("Output dir : ", OUT_DIR)
+message("             (figures/ and tables/ are created inside it)")
+message(strrep("=", 72))
+
+# Every file written is recorded here and listed again when the run finishes.
+FILES_WRITTEN <- character()
+record <- function(path) {
+  FILES_WRITTEN <<- c(FILES_WRITTEN, normalizePath(path, mustWork = FALSE))
+  invisible(path)
+}
+
+# ---- Figure export ---------------------------------------------------------
+# All manuscript figures use theme_pub (Arial, 11 pt), so a given label renders
+# at the same physical size in each. Every figure is written twice: a 600 dpi
+# PNG and a vector PDF of the same dimensions.
+
 save_fig <- function(plot, file, width = 17, height = 12,
                      dir = file.path(OUT_DIR, "figures")) {
   file <- file.path(dir, file)
   ggsave(file, plot, width = width, height = height, units = "cm", dpi = 600)
+  record(file)
   pdf_file <- sub("\\.png$", ".pdf", file)
   pdf_dev  <- if (capabilities("cairo")) grDevices::cairo_pdf else grDevices::pdf
   ggsave(pdf_file, plot, width = width, height = height, units = "cm",
          device = pdf_dev)
+  record(pdf_file)
 }
 
 fmt_p <- function(p) {
@@ -91,20 +174,22 @@ sig_stars <- function(p) {
   )
 }
 
+# One theme for the exploratory figures; the manuscript
+# figures use theme_pub, defined above.
 theme_bd <- theme_bw(base_size = 12) +
   theme(
-    plot.title         = element_text(face = "bold", size = 13),
-    plot.subtitle      = element_text(size = 11, colour = "grey4"),
-    strip.background   = element_rect(fill = "#E8F0FE"),
-    strip.text         = element_text(face = "bold", size = 12),
-    legend.position    = "bottom",
-    legend.text        = element_text(size = 12),
-    legend.title       = element_text(size = 12, face = "bold"),
-    axis.text.x        = element_text(size = 12),
-    axis.text.y        = element_text(size = 12),
-    axis.title.x       = element_text(size = 13, face = "bold"),
-    axis.title.y       = element_text(size = 13, face = "bold"),
-    panel.grid.minor   = element_blank()
+    plot.title       = element_text(face = "bold", size = 13),
+    plot.subtitle    = element_text(size = 11, colour = "grey4"),
+    strip.background = element_rect(fill = "#E8F0FE"),
+    strip.text       = element_text(face = "bold", size = 12),
+    legend.position  = "bottom",
+    legend.text      = element_text(size = 14),
+    legend.title     = element_text(size = 14, face = "bold"),
+    axis.text.x      = element_text(size = 14),
+    axis.text.y      = element_text(size = 14),
+    axis.title.x     = element_text(size = 14, face = "bold"),
+    axis.title.y     = element_text(size = 14, face = "bold"),
+    panel.grid.minor = element_blank()
   )
 
 pal_phase <- c("Admission\n(≤72 h)"    = "#2166AC",
@@ -1224,169 +1309,7 @@ for (pr in list(c("ap_poly_acute", "ap_poly_remission"),
            note = "apply BH across the 3 comparisons")
 }
 
-# 13. Exploratory figures ----
-
-theme_bd <- theme_bw(base_size = 12) +
-  theme(
-    plot.title       = element_text(face = "bold", size = 13),
-    plot.subtitle    = element_text(size = 16, colour = "black"),
-    strip.background = element_rect(fill = "#E8F0FE"),
-    strip.text       = element_text(face = "bold"),
-    legend.position  = "bottom",
-    panel.grid.minor = element_blank()
-  )
-
-pal_phase <- c("Admission\n(≤72 h)"    = "#2166AC",
-               "Discharge\n(≤48 h)" = "#4DAC26",
-               "6-month\nfollow-up"      = "#D6604D")
-
-ap_prev <- long_full |>
-  group_by(phase) |>
-  summarise(prev = mean(ap_use, na.rm=TRUE),
-            se   = sd(ap_use, na.rm=TRUE) / sqrt(sum(!is.na(ap_use))),
-            .groups = "drop") |>
-  mutate(lower = prev - 1.96*se, upper = pmin(prev + 1.96*se, 1),
-         phase = factor(phase, levels = c(
-           "Admission\n(≤72 h)",
-           "Discharge\n(≤48 h)",
-           "6-month\nfollow-up"
-         ))
-         )
-
-fig1 <- ggplot(ap_prev, aes(x = phase, y = prev, fill = phase)) +
-  geom_col(width = 0.55, alpha = 0.88) +
-  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.15) +
-  geom_text(aes(label = paste0(round(prev*100, 1), "%")),
-            vjust = -1.5, fontface = "bold") +
-  scale_fill_manual(values = pal_phase) +
-  scale_y_continuous(labels = percent_format(), limits = c(0, 1.15)) +
-  labs(title    = "Figure 1. Antipsychotic Use Across Clinical Phases",
-       subtitle = "Proportion ± 95% CI",
-       x = NULL, y = "Proportion receiving APs", fill = "Phase") +
-  theme_bd
-print(fig1)
-
-fig2_dat <- long_full |>
-  filter(!is.na(index_episode)) |>
-  group_by(phase, index_episode) |>
-  summarise(prop = mean(ap_use, na.rm=TRUE), .groups = "drop") |>
-  mutate(phase = factor(phase, levels = c(
-    "Admission\n(≤72 h)",
-    "Discharge\n(≤48 h)",
-    "6-month\nfollow-up"
-  )))
-
-fig2 <- ggplot(fig2_dat,
-               aes(x = phase, y = prop,
-                   group = index_episode, colour = index_episode)) +
-  geom_line(linewidth = 1.2) + geom_point(size = 4) +
-  scale_colour_brewer(palette = "Dark2") +
-  scale_y_continuous(labels = percent_format(), limits = c(0, 1)) +
-  labs(title    = "Figure 2. AP Use Trajectories by Index Episode Polarity",
-       subtitle = "Proportion receiving APs: Acute → Remission → Recovery",
-       x = "Clinical phase", y = "Proportion receiving APs",
-       colour = "Index episode") +
-  theme_bd
-print(fig2)
-
-fig3_dat <- BDPharm |>
-  filter(!is.na(predominant_polarity)) |>
-  select(predominant_polarity,
-         n_psych_acute, n_psych_remission, n_psych_recovery) |>
-  pivot_longer(-predominant_polarity, names_to = "phase", values_to = "n") |>
-  mutate(phase = factor(phase,
-                        levels = c("n_psych_acute", "n_psych_remission",
-                                   "n_psych_recovery"),
-                        labels = c("Admission\n(≤72 h)",
-                                   "Discharge\n(≤48 h)",
-                                   "6-month\nfollow-up"))) |>
-  group_by(predominant_polarity, phase) |>
-  summarise(mn = mean(n, na.rm=TRUE),
-            se = sd(n, na.rm=TRUE) / sqrt(sum(!is.na(n))),
-            .groups = "drop")
-
-fig3 <- ggplot(fig3_dat,
-               aes(x = phase, y = mn,
-                   group = predominant_polarity,
-                   colour = predominant_polarity)) +
-  geom_line(linewidth = 1.1) + geom_point(size = 3.5) +
-  geom_errorbar(aes(ymin = mn - 1.96*se, ymax = mn + 1.96*se),
-                width = 0.12) +
-  scale_colour_brewer(palette = "Set1") +
-  labs(title    = "Figure 3. Psychotropic Count by Predominant Polarity (3-Year History)",
-       subtitle = "Mean ± 95% CI across clinical phases",
-       x = "Clinical phase", y = "Mean psychotropic drug count",
-       colour = "Predominant polarity\n(3-year history)") +
-  theme_bd
-print(fig3)
-
-poly_prev <- long_full |>
-  group_by(phase) |>
-  summarise(rate = mean(polypharmacy, na.rm=TRUE),
-            se   = sd(polypharmacy, na.rm=TRUE)/sqrt(sum(!is.na(polypharmacy))),
-            .groups = "drop") |>
-  mutate(
-    lower = rate - 1.96*se,
-    upper = pmin(rate + 1.96*se, 1),
-    phase = factor(phase, levels = c(
-      "Admission\n(≤72 h)",
-      "Discharge\n(≤48 h)",
-      "6-month\nfollow-up"
-    ))
-  )
-
-fig4 <- ggplot(poly_prev, aes(x = phase, y = rate, fill = phase)) +
-  geom_col(width = 0.55, alpha = 0.88) +
-  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.15) +
-  geom_text(aes(label = paste0(round(rate*100, 1), "%")),
-            vjust = -1.8, size = 5, fontface = "bold") +
-  scale_fill_manual(values = pal_phase) +
-  scale_y_continuous(labels = percent_format(), limits = c(0, 1.15)) +
-  labs(title    = "Figure 4. Polypharmacy (≥3 Agents) Across Clinical Phases",
-       subtitle = "Proportion ± 95% CI",
-       x = NULL, y = "Polypharmacy rate", fill = "Phase") +
-  theme_bd
-print(fig4)
-
-fig5_dat <- BDPharm |>
-  filter(!is.na(persistent_ap)) |>
-  select(persistent_ap, n_ep_mania, n_ep_depression,
-         n_ep_mixed, n_ep_hypomania) |>
-  pivot_longer(-persistent_ap,
-               names_to  = "polarity",
-               values_to = "n_episodes") |>
-  mutate(polarity = dplyr::recode(polarity,
-                                  "n_ep_mania"      = "Mania",
-                                  "n_ep_depression" = "Depression",
-                                  "n_ep_mixed"      = "Mixed",
-                                  "n_ep_hypomania"  = "Hypomania"
-  ))
-
-fig5 <- ggplot(fig5_dat,
-               aes(x = factor(persistent_ap,
-                              labels = c("No persistent AP", "Persistent AP")),
-                   y = n_episodes, fill = polarity)) +
-  geom_boxplot(alpha = 0.75, outlier.shape = 21, outlier.size = 1.5) +
-  facet_wrap(~ polarity, nrow = 1) +
-  scale_fill_brewer(palette = "Pastel1") +
-  labs(title    = "Figure 5. Episode Burden (3-Year Count) by Persistent AP Use",
-       subtitle = "Distribution of polarity-specific episode counts at recovery",
-       x = NULL, y = "Number of episodes (last 3 years)", fill = "Polarity") +
-  theme_bd +
-  theme(axis.text.x = element_text(angle = 20, hjust = 1))
-print(fig5)
-
-print(fig_forest)
-
-composite <- (fig1 + fig2) / (fig3 + fig4) +
-  plot_annotation(
-    title    = "Antipsychotic & Psychotropic Utilization — Three Clinical Phases",
-    subtitle = "Acute (≤72h) → Remission (≤48h discharge) → Recovery (6-month FU)",
-    theme    = theme(plot.title    = element_text(face = "bold", size = 14),
-                     plot.subtitle = element_text(size = 10))
-  )
-print(composite)
-# 14. Summary tables ----
+# 13. Summary tables ----
 
 tbl2 <- BDPharm |>
   filter(!is.na(index_episode)) |>
@@ -1474,41 +1397,8 @@ tbl4 <- BDPharm |>
 
 print(tbl4)
 
-# 15. Annotated exploratory figures ----
+# 14. Annotated exploratory figures ----
 
-fmt_p <- function(p) {
-  case_when(
-    p < 0.001 ~ "p < 0.001",
-    p < 0.01  ~ paste0("p = ", round(p, 3)),
-    p < 0.05  ~ paste0("p = ", round(p, 3)),
-    TRUE       ~ paste0("p = ", round(p, 2))
-  )
-}
-
-sig_stars <- function(p) {
-  case_when(
-    p < 0.001 ~ "***",
-    p < 0.01  ~ "**",
-    p < 0.05  ~ "*",
-    TRUE       ~ "ns"
-  )
-}
-
-theme_bd <- theme_bw(base_size = 12) +
-  theme(
-    plot.title       = element_text(face = "bold", size = 13),
-    plot.subtitle    = element_text(size = 11, colour = "grey4"),
-    strip.background = element_rect(fill = "#E8F0FE"),
-    strip.text       = element_text(face = "bold", size = 12),
-    legend.position  = "bottom",
-    legend.text      = element_text(size = 14),
-    legend.title     = element_text(size = 14, face = "bold"),
-    axis.text.x      = element_text(size = 14),
-    axis.text.y      = element_text(size = 14),
-    axis.title.x     = element_text(size = 14, face = "bold"),
-    axis.title.y     = element_text(size = 14, face = "bold"),
-    panel.grid.minor = element_blank()
-  )
 
 ap_prev <- long_full |>
   group_by(phase) |>
@@ -1768,7 +1658,7 @@ fig5 <- ggplot(fig5_dat,
   theme(axis.text.x = element_text(angle = 20, hjust = 1))
 print(fig5)
 
-# 16. Publication figures ----
+# 15. Publication figures ----
 
 ANN_SIZE <- 3.2
 ph_lab <- c("Admission", "Discharge", "6-month\nfollow-up")
@@ -1877,25 +1767,25 @@ save_fig(fig4, "Exploratory_polypharmacy_by_phase.png", dir = file.path(OUT_DIR,
 save_fig(fig5, "Exploratory_episodes_by_AP_6m.png", width = 22, dir = file.path(OUT_DIR, "figures", "exploratory"))
 save_fig(fig_bmi + fig_weight, "Exploratory_BMI_weight_by_AP.png", width = 26, dir = file.path(OUT_DIR, "figures", "exploratory"))
 
-# 17. Save tables ----
+# 16. Save tables ----
 TAB_DIR <- file.path(OUT_DIR, "tables")
 dir.create(TAB_DIR, recursive = TRUE, showWarnings = FALSE)
 
 save_gt <- function(tbl, name) {
   if (!exists(deparse(substitute(tbl)))) return(invisible(NULL))
   tbl |> gtsummary::as_flex_table() |>
-    flextable::save_as_docx(path = file.path(TAB_DIR, paste0(name, ".docx")))
+    flextable::save_as_docx(path = record(file.path(TAB_DIR, paste0(name, ".docx"))))
   write.csv(gtsummary::as_tibble(tbl, col_labels = TRUE),
-            file.path(TAB_DIR, paste0(name, ".csv")), row.names = FALSE)
+            record(file.path(TAB_DIR, paste0(name, ".csv"))), row.names = FALSE)
 }
 save_df <- function(x, name, digits = 3) {
   df <- as.data.frame(x)
   if (!is.null(rownames(x)) && !identical(rownames(df), as.character(seq_len(nrow(df)))))
     df <- tibble::rownames_to_column(df, "term")
   df <- dplyr::mutate(df, dplyr::across(where(is.numeric), ~ round(.x, digits)))
-  write.csv(df, file.path(TAB_DIR, paste0(name, ".csv")), row.names = FALSE)
+  write.csv(df, record(file.path(TAB_DIR, paste0(name, ".csv"))), row.names = FALSE)
   flextable::save_as_docx(flextable::autofit(flextable::flextable(df)),
-                          path = file.path(TAB_DIR, paste0(name, ".docx")))
+                          path = record(file.path(TAB_DIR, paste0(name, ".docx"))))
 }
 
 save_gt(tbl1, "Table1_characteristics")
@@ -1912,15 +1802,164 @@ save_df(desc_ie, "TableS_AP_by_index_episode_exactCI", digits = 1)
 save_df(data.frame(step = names(flow), n = as.integer(flow)), "TableS_participant_flow")
 cat("Tables written to:", normalizePath(TAB_DIR), "\n")
 
-# 18. Statistical report ----
-write.csv(stat_report, file.path(OUT_DIR, "tables", "TableS1_Statistical_report.csv"), row.names = FALSE)
+# 17. Statistical report ----
+write.csv(stat_report, record(file.path(OUT_DIR, "tables", "TableS1_Statistical_report.csv")), row.names = FALSE)
 flextable::save_as_docx(flextable::autofit(flextable::flextable(stat_report)),
-                        path = file.path(OUT_DIR, "tables", "TableS1_Statistical_report.docx"))
+                        path = record(file.path(OUT_DIR, "tables", "TableS1_Statistical_report.docx")))
 cat("\nStatistical_report.csv written:", nrow(stat_report), "rows.\n",
     "Use it to give test statistic, df, effect size and p for every\n",
     "significance statement in Results, Abstract and figure captions.\n")
 
-# 19. Session information ----
-writeLines(capture.output(sessionInfo()), file.path(OUT_DIR, "sessionInfo.txt"))
+# 18. Session information ----
+writeLines(capture.output(sessionInfo()), record(file.path(OUT_DIR, "sessionInfo.txt")))
 cat("\nAll outputs written to:", normalizePath(OUT_DIR), "\n")
 print(sessionInfo())
+
+# 19. Residual diagnostics, group sizes and exact p-values ----
+#
+# Reports quantities that the models above compute but do not otherwise print:
+#   A  residual normality (Shapiro-Wilk) and homogeneity of variance (Levene)
+#      for the two models that assume normally distributed errors
+#   B  group sample sizes for every rank-based test
+#   C  medians with interquartile ranges for those same comparisons
+#   D  exact p-values, including those below 0.001
+#
+# No new model is fitted here. Written to output/tables/Guideline_statistics.txt.
+
+gl_con <- file(file.path(OUT_DIR, "tables", "Guideline_statistics.txt"), open = "wt")
+gl <- function(...) { cat(..., sep = ""); cat(..., file = gl_con, sep = "") }
+gl_hdr <- function(s) gl("\n\n", strrep("=", 74), "\n", s, "\n", strrep("=", 74), "\n")
+ex_p <- function(p) ifelse(is.na(p), "NA",
+                    ifelse(p < 1e-4, format(p, scientific = TRUE, digits = 3),
+                           formatC(p, format = "f", digits = 4)))
+med_iqr <- function(v) {
+  q <- quantile(v, c(.25, .5, .75), na.rm = TRUE)
+  sprintf("%.2f (%.2f-%.2f)", q[2], q[1], q[3])
+}
+
+## A. Residual diagnostics for the two models that assume normal errors ------
+
+gl_hdr("A1. LMM for psychotropic count (lmm_np): residual diagnostics")
+r_lmm  <- residuals(lmm_np)
+mf_lmm <- model.frame(lmm_np)
+sw1 <- shapiro.test(if (length(r_lmm) > 5000) sample(r_lmm, 5000) else r_lmm)
+gl(sprintf("Shapiro-Wilk  W = %.4f, p = %s  (n = %d)\n",
+           sw1$statistic, ex_p(sw1$p.value), length(r_lmm)))
+gl(sprintf("Skewness %.3f | Kurtosis %.3f\n",
+           mean((r_lmm - mean(r_lmm))^3) / sd(r_lmm)^3,
+           mean((r_lmm - mean(r_lmm))^4) / sd(r_lmm)^4))
+lev1 <- car::leveneTest(r_lmm ~ factor(mf_lmm$phase_num))
+gl(sprintf("Levene across time points  F(%d, %d) = %.3f, p = %s\n",
+           lev1$Df[1], lev1$Df[2], lev1$`F value`[1], ex_p(lev1$`Pr(>F)`[1])))
+png(file.path(OUT_DIR, "figures", "exploratory", "QQ_lmm_psychotropic_count.png"),
+    width = 1400, height = 1400, res = 220)
+qqnorm(r_lmm, main = "LMM psychotropic count: residuals"); qqline(r_lmm, col = "red")
+dev.off()
+
+gl_hdr("A2. Linear regression of admission BMI (lm_bmi_adm): residual diagnostics")
+r_lm <- residuals(lm_bmi_adm)
+sw2  <- shapiro.test(r_lm)
+gl(sprintf("Shapiro-Wilk  W = %.4f, p = %s  (n = %d)\n",
+           sw2$statistic, ex_p(sw2$p.value), length(r_lm)))
+lev2 <- car::leveneTest(r_lm ~ factor(model.frame(lm_bmi_adm)$ap_acute))
+gl(sprintf("Levene across antipsychotic-exposure groups  F(%d, %d) = %.3f, p = %s\n",
+           lev2$Df[1], lev2$Df[2], lev2$`F value`[1], ex_p(lev2$`Pr(>F)`[1])))
+png(file.path(OUT_DIR, "figures", "exploratory", "QQ_lm_admission_BMI.png"),
+    width = 1400, height = 1400, res = 220)
+qqnorm(r_lm, main = "Admission BMI regression: residuals"); qqline(r_lm, col = "red")
+dev.off()
+
+## B + C. Group sizes and medians (IQR) for every rank-based test ------------
+
+gl_hdr("B/C1. Admission BMI and weight by antipsychotic status, by time point")
+for (ph in levels(long_bmi$phase)) {
+  for (v in c("bmi_imp", "weight_kg_imp")) {
+    d <- long_bmi |> dplyr::filter(phase == ph, !is.na(.data[[v]]), !is.na(ap_use))
+    s <- split(d[[v]], d$ap_use)
+    gl(sprintf("%-22s %-14s N = %d (no AP) vs %d (AP) | median (IQR): %s vs %s\n",
+               gsub("\n", " ", ph), v, length(s[["0"]]), length(s[["1"]]),
+               med_iqr(s[["0"]]), med_iqr(s[["1"]])))
+  }
+}
+
+gl_hdr("B/C2. Episode counts in previous 3 years by antipsychotic use at 6 months")
+for (v in c("n_ep_mania", "n_ep_depression", "n_ep_mixed", "n_ep_hypomania")) {
+  d  <- BDPharm |> dplyr::filter(!is.na(persistent_ap))
+  s  <- split(d[[v]], d$persistent_ap)
+  wt <- wilcox.test(d[[v]] ~ d$persistent_ap, exact = FALSE)
+  gl(sprintf("%-16s N = %d vs %d | median (IQR): %s vs %s | W = %.1f, p = %s\n",
+             v, length(s[["0"]]), length(s[["1"]]),
+             med_iqr(s[["0"]]), med_iqr(s[["1"]]), wt$statistic, ex_p(wt$p.value)))
+}
+
+gl_hdr("B/C3. Kruskal-Wallis: psychotropic count by predominant polarity")
+gl("Group sizes:\n")
+gl(paste(capture.output(print(table(BDPharm$predominant_polarity,
+                                    useNA = "ifany"))), collapse = "\n"), "\n")
+for (tp in list(c("n_psych_acute", "Admission"),
+                c("n_psych_remission", "Discharge"),
+                c("n_psych_recovery", "6-month follow-up"))) {
+  d  <- BDPharm |> dplyr::filter(!is.na(.data[[tp[1]]]), !is.na(predominant_polarity))
+  g  <- droplevels(factor(d$predominant_polarity))
+  kt <- kruskal.test(as.formula(paste(tp[1], "~ predominant_polarity")), data = d)
+  ns <- table(g)
+  gl(sprintf("\n%s: H(%d) = %.3f, p = %s\n", tp[2], kt$parameter,
+             kt$statistic, ex_p(kt$p.value)))
+  gl("  ", paste(sprintf("N(%s) = %d", names(ns), as.integer(ns)),
+                 collapse = ", "), "\n")
+  gl("  medians (IQR): ",
+     paste(sprintf("%s %s", names(ns), tapply(d[[tp[1]]], g, med_iqr)),
+           collapse = "; "), "\n")
+}
+
+## D. Exact p-values for everything reported in the text as p < 0.001 --------
+
+gl_hdr("D. Exact p-values (results shown in the text as p < 0.001)")
+if (exists("stat_report") && nrow(stat_report)) {
+  sr <- stat_report
+  sr$p_exact <- ex_p(suppressWarnings(as.numeric(sr$p)))
+  small <- sr[!is.na(suppressWarnings(as.numeric(sr$p))) &
+                suppressWarnings(as.numeric(sr$p)) < 0.001,
+              c("section", "analysis", "statistic_name", "statistic", "df", "p_exact")]
+  gl(paste(capture.output(print(small, row.names = FALSE)), collapse = "\n"), "\n")
+  write.csv(sr, record(file.path(OUT_DIR, "tables",
+                                 "TableS1_Statistical_report_exact_p.csv")),
+            row.names = FALSE)
+} else {
+  gl("stat_report is empty - run the whole script in one session.\n")
+}
+
+close(gl_con)
+record(file.path(OUT_DIR, "tables", "Guideline_statistics.txt"))
+cat("\nGuideline statistics written to:",
+    file.path(OUT_DIR, "tables", "Guideline_statistics.txt"), "\n")
+
+# 20. Manifest of every file written ----
+# Printed to the console and saved to output/FILES_WRITTEN.txt.
+
+manifest <- data.frame(
+  file   = ifelse(startsWith(FILES_WRITTEN, OUT_DIR),
+                  substring(FILES_WRITTEN, nchar(OUT_DIR) + 2), FILES_WRITTEN),
+  bytes  = file.size(FILES_WRITTEN),
+  exists = file.exists(FILES_WRITTEN),
+  stringsAsFactors = FALSE
+)
+manifest <- manifest[order(manifest$file), ]
+
+writeLines(c(paste("Output folder:", OUT_DIR), "",
+             sprintf("%-60s %10s", "file", "bytes"),
+             sprintf("%-60s %10s", manifest$file,
+                     formatC(manifest$bytes, big.mark = ",", format = "d"))),
+           file.path(OUT_DIR, "FILES_WRITTEN.txt"))
+
+message("")
+message(strrep("=", 72))
+message(nrow(manifest), " files written to:")
+message("  ", OUT_DIR)
+message(strrep("=", 72))
+print(manifest, row.names = FALSE)
+if (any(!manifest$exists))
+  warning("Some files were recorded but are missing from disk - check the ",
+          "warnings above.", call. = FALSE)
+message("\nA copy of this list is in ", file.path(OUT_DIR, "FILES_WRITTEN.txt"))
+if (interactive()) try(utils::browseURL(OUT_DIR), silent = TRUE)
